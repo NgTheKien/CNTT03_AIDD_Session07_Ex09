@@ -1,0 +1,9 @@
+# Plan: Giới hạn thời lượng theo phòng (kèm sửa lỗi đổi giờ)
+
+Tham chiếu spec mới: `docs/specs/duration-limit.md` | Yêu cầu thay đổi: `docs/change-request.md`.
+
+| Task | File sẽ sửa | Kết quả mong đợi | Cách kiểm |
+|---|---|---|---|
+| 1. Cập nhật hàm kiểm tra thời lượng theo phòng | `server/duration.js` | `checkDuration(startTime, endTime, roomName)` dùng `MIN_MINUTES = 15`, `MAX_MINUTES_DEFAULT = 120` (2 giờ), `MAX_MINUTES_MAI = 240` (4 giờ cho `'Phòng Mai'`). Trả lỗi rõ giới hạn tương ứng của phòng hoặc `null` nếu hợp lệ. | Chạy kiểm tra Node với các mốc biên: 14 phút (lỗi 15 phút), 15 phút (hợp lệ), Phòng Sen 120 phút (hợp lệ) / 121 phút (lỗi 2 giờ), Phòng Mai 240 phút (hợp lệ) / 241 phút (lỗi 4 giờ). |
+| 2. Áp dụng giới hạn theo phòng cho cả đặt mới và đổi giờ (sửa lỗi Tiêu chí 3 spec cũ) | `server/index.js` | (a) `POST /api/bookings`: tra cứu phòng từ bảng `rooms` (không có trả `400`), gọi `checkDuration(startTime, endTime, room.name)`. (b) `PATCH /api/bookings/:id/reschedule`: lấy `r.name` cùng lịch cũ, bổ sung gọi `checkDuration(startTime, endTime, existing.room_name)` trước khi kiểm tra trùng giờ/transaction — nếu sai trả `400` và không đụng vào lịch cũ. | Reset `server/data.db`, chạy `npm run server` và kiểm trên web: (1) Đặt mới Phòng Mai 4 giờ (`08:00–12:00`) → `201` thành công; đặt mới Phòng Mai 4 giờ 1 phút → `400`; (2) Đổi giờ Phòng Sen (`Họp nhóm tuần`) thành 2 giờ 1 phút (`09:00–11:01`) → `400`, lịch cũ `09:00–10:00` còn nguyên trong UI và `show:bookings`; (3) Đổi giờ Phòng Mai (`Demo cho khách`) thành 4 giờ (`13:00–17:00`) → `200` thành công. |
+| 3. Kiểm tra build sạch | Không sửa thêm | `npm run build` hoàn tất với mã thoát `0`, không lỗi cú pháp backend (`node --check server/duration.js server/index.js`). | Chạy `node --check server/duration.js server/index.js` và `npm run build`. |

@@ -1,0 +1,12 @@
+=== OLD SPEC CRITERION 1a: POST 09:00-11:00 (120m) ===
+{"ok":true}
+HTTP 201
+=== OLD SPEC CRITERION 1b: POST 09:00-11:01 (121m) ===
+{"error":"Mỗi lịch dài tối đa 2 giờ"}
+HTTP 400
+=== OLD SPEC CRITERION 2a: POST 09:00-09:15 (15m) ===
+{"ok":true}
+HTTP 201
+=== OLD SPEC CRITERION 2b: POST 09:00-09:14 (14m) ===
+{"error":"Mỗi lịch cần dài ít nhất 15 phút"}
+HTTP 400
